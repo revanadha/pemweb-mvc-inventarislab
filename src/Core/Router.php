@@ -5,25 +5,56 @@ namespace App\Core;
 class Router {
     private array $routes = [];
 
-    public function get(string $path, array|callable $handler): void {
-        $this->addRoute('GET', $path, $handler);
+    public function get(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('GET', $path, $handler, $middlewares);
     }
 
-    public function post(string $path, array|callable $handler): void {
-        $this->addRoute('POST', $path, $handler);
+    public function post(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('POST', $path, $handler, $middlewares);
     }
 
-    private function addRoute(string $method, string $path, array|callable $handler): void {
+    public function put(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('PUT', $path, $handler, $middlewares);
+    }
+
+    public function patch(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('PATCH', $path, $handler, $middlewares);
+    }
+
+    public function delete(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('DELETE', $path, $handler, $middlewares);
+    }
+
+    public function options(string $path, array|callable $handler, array $middlewares = []): void {
+        $this->addRoute('OPTIONS', $path, $handler, $middlewares);
+    }
+
+    private function addRoute(string $method, string $path, array|callable $handler, array $middlewares = []): void {
+        $normalized = '/' . trim($path, '/');
         $this->routes[] = [
             'method' => strtoupper($method),
-            'path' => '/' . trim($path, '/'),
-            'handler' => $handler
+            'path' => $normalized === '/' ? '/' : $normalized,
+            'handler' => $handler,
+            'middlewares' => $middlewares,
         ];
     }
 
     public function dispatch(): void {
-        $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $requestMethod = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
         $requestUri = $this->getCurrentUri();
+
+        if (str_starts_with($requestUri, '/api/')) {
+            if (!headers_sent()) {
+                header('Access-Control-Allow-Origin: *');
+                header('Access-Control-Allow-Headers: Content-Type, Authorization');
+                header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+            }
+
+            if ($requestMethod === 'OPTIONS') {
+                http_response_code(204);
+                exit;
+            }
+        }
 
         foreach ($this->routes as $route) {
             if ($route['method'] !== $requestMethod) {
@@ -35,6 +66,7 @@ class Router {
 
             if (preg_match($pattern, $requestUri, $matches)) {
                 $params = array_filter($matches, 'is_string', ARRAY_FILTER_USE_KEY);
+                $this->runMiddlewares($route['middlewares']);
                 $this->executeHandler($route['handler'], $params);
                 return;
             }
@@ -43,24 +75,42 @@ class Router {
         $this->render404($requestUri);
     }
 
+    private function runMiddlewares(array $middlewares): void {
+        foreach ($middlewares as $middleware) {
+            if (is_callable($middleware)) {
+                $middleware();
+            } elseif (is_array($middleware) && count($middleware) === 2) {
+                [$class, $method] = $middleware;
+                if (class_exists($class) && method_exists($class, $method)) {
+                    $reflection = new \ReflectionMethod($class, $method);
+                    if ($reflection->isStatic()) {
+                        $class::$method();
+                    } else {
+                        (new $class())->$method();
+                    }
+                }
+            }
+        }
+    }
+
     private function getCurrentUri(): string {
         if (!empty($_GET['url'])) {
-            return '/' . trim($_GET['url'], '/');
+            $clean = '/' . trim($_GET['url'], '/');
+            return $clean === '/' ? '/' : $clean;
         }
 
         $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
-        $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-        $baseDir = str_replace('\\', '/', dirname($scriptName));
-
-        // Strip query string
         $path = parse_url($requestUri, PHP_URL_PATH) ?? '/';
 
-        // Strip base directory if present
-        if ($baseDir !== '/' && str_starts_with($path, $baseDir)) {
-            $path = substr($path, strlen($baseDir));
+        if (php_sapi_name() !== 'cli-server') {
+            $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+            $baseDir = str_replace('\\', '/', dirname($scriptName));
+
+            if ($baseDir !== '/' && $baseDir !== '.' && str_starts_with($path, $baseDir)) {
+                $path = substr($path, strlen($baseDir));
+            }
         }
 
-        // Strip index.php if present in path
         if (str_starts_with($path, '/index.php')) {
             $path = substr($path, strlen('/index.php'));
         }
@@ -91,6 +141,14 @@ class Router {
     }
 
     private function render404(string $uri): void {
+        if (str_starts_with($uri, '/api/')) {
+            json_response([
+                'success' => false,
+                'message' => 'Endpoint tidak ditemukan.',
+                'path' => $uri,
+            ], 404);
+        }
+
         http_response_code(404);
         echo "<!DOCTYPE html>
 <html lang=\"id\">
@@ -110,4 +168,3 @@ class Router {
 </html>";
     }
 }
-
