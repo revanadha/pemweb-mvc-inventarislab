@@ -1,6 +1,6 @@
 # Sistem Inventaris & Peminjaman Alat Laboratorium Terpadu
 
-Proyek aplikasi web & REST API berbasis arsitektur **PHP-MVC** (tanpa framework) dengan database **MySQL** menggunakan **PDO Prepared Statement**, dilengkapi **Autentikasi JWT (HS256)**, **File Storage (Disk Public)**, dan **File Upload** dengan validasi tipe serta ukuran file. Proyek ini disusun untuk memenuhi tugas kelompok mata kuliah Pemrograman Web di Program Studi Informatika, Universitas Muhammadiyah Malang.
+Proyek aplikasi web & REST API berbasis arsitektur **PHP-MVC** (tanpa framework) dengan database **MySQL** menggunakan **PDO Prepared Statement**, dilengkapi **Autentikasi JWT (HS256)**, **File Storage (Disk Public)**, dan **File Upload** dengan validasi tipe serta ukuran file. mata kuliah Pemrograman Web di Program Studi Informatika, Universitas Muhammadiyah Malang.
 
 ---
 
@@ -254,8 +254,3 @@ Arahkan dokumen root server lokal ke folder `public/`:
 
 ---
 
-## Standar Kolaborasi Git
-
-Proyek ini dikembangkan secara kolaboratif menggunakan alur kerja Git standar:
-* **Larangan Push Langsung ke `main`:** Semua perubahan dikerjakan di branch fitur masing-masing (misal: `feature/master-alat`, `feature/transaksi-peminjaman`).
-* **Pull Request & Code Review:** Penggabungan kode ke branch utama (`main`) wajib melalui proses *Pull Request* dan disetujui (*Approve*) oleh rekan tim setelah *code review*.
