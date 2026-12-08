@@ -23,6 +23,9 @@ use App\Controllers\AlatController;
 use App\Controllers\LabController;
 use App\Controllers\MahasiswaController;
 use App\Controllers\PeminjamanController;
+use App\Controllers\Api\AuthController;
+use App\Controllers\Api\AlatApiController;
+use App\Middleware\JwtMiddleware;
 
 $router = new Router();
 
@@ -71,5 +74,16 @@ $router->get('/peminjaman/edit/{id}',            [PeminjamanController::class, '
 $router->post('/peminjaman/update/{id}',         [PeminjamanController::class, 'update']);
 $router->get('/peminjaman/delete/{id}',          [PeminjamanController::class, 'delete']);
 
-$router->dispatch();
+// Route: API Autentikasi JWT
+$router->post('/api/auth/register', [AuthController::class, 'register']);
+$router->post('/api/auth/login',    [AuthController::class, 'login']);
+$router->get('/api/auth/me',        [AuthController::class, 'me'],     [[JwtMiddleware::class, 'authenticate']]);
+$router->post('/api/auth/logout',   [AuthController::class, 'logout'], [[JwtMiddleware::class, 'authenticate']]);
 
+// Route: API Alat & File Upload (Protected by JWT)
+$router->get('/api/alat',               [AlatApiController::class, 'index'],        [[JwtMiddleware::class, 'authenticate']]);
+$router->get('/api/alat/{id}',          [AlatApiController::class, 'show'],         [[JwtMiddleware::class, 'authenticate']]);
+$router->post('/api/alat/{id}/upload',  [AlatApiController::class, 'uploadGambar'], [[JwtMiddleware::class, 'authenticate']]);
+$router->delete('/api/alat/{id}/upload',[AlatApiController::class, 'deleteGambar'], [[JwtMiddleware::class, 'authenticate']]);
+
+$router->dispatch();

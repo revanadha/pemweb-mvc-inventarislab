@@ -3,14 +3,15 @@
 namespace App\Repositories;
 
 use App\Config\Database;
-use App\Models\Alat;
 use PDO;
 
 class AlatRepository {
     private ?PDO $db;
+    private string $imageFallbackFile;
 
     public function __construct() {
         $this->db = Database::getConnection();
+        $this->imageFallbackFile = dirname(__DIR__, 2) . '/storage/app/fallback/alat_images.json';
         $this->initMockData();
     }
 
@@ -133,6 +134,7 @@ class AlatRepository {
         }
 
         $items = $_SESSION['mock_store']['alat'];
+        $imageOverrides = $this->readImageOverrides();
         $labRepo = new LabRepository();
         $labs = [];
         foreach ($labRepo->getAll() as $lab) {
@@ -141,6 +143,10 @@ class AlatRepository {
 
         $results = [];
         foreach ($items as $item) {
+            $idKey = (string)$item['id'];
+            if (array_key_exists($idKey, $imageOverrides)) {
+                $item['gambar'] = $imageOverrides[$idKey];
+            }
             $item['nama_lab'] = $labs[$item['id_lab']]['nama_lab'] ?? 'Lab Umum';
             $item['lokasi_lab'] = $labs[$item['id_lab']]['lokasi'] ?? '-';
 
@@ -184,6 +190,11 @@ class AlatRepository {
 
         if (isset($_SESSION['mock_store']['alat'][$id])) {
             $item = $_SESSION['mock_store']['alat'][$id];
+            $imageOverrides = $this->readImageOverrides();
+            $idKey = (string)$id;
+            if (array_key_exists($idKey, $imageOverrides)) {
+                $item['gambar'] = $imageOverrides[$idKey];
+            }
             $labRepo = new LabRepository();
             $lab = $labRepo->findById((int)$item['id_lab']);
             $item['nama_lab'] = $lab['nama_lab'] ?? 'Lab Umum';
@@ -238,10 +249,18 @@ class AlatRepository {
                         status = :status, deskripsi = :deskripsi, gambar = :gambar
                     WHERE id = :id
                 ");
-                $data['id'] = $id;
-                $data['id_lab'] = (int)$data['id_lab'];
-                $data['jumlah'] = (int)$data['jumlah'];
-                return $stmt->execute($data);
+                return $stmt->execute([
+                    'id' => $id,
+                    'kode_alat' => $data['kode_alat'],
+                    'nama_alat' => $data['nama_alat'],
+                    'id_lab' => (int)$data['id_lab'],
+                    'kategori' => $data['kategori'] ?? 'Umum',
+                    'jumlah' => (int)$data['jumlah'],
+                    'kondisi' => $data['kondisi'] ?? 'Baik',
+                    'status' => $data['status'] ?? 'Tersedia',
+                    'deskripsi' => $data['deskripsi'] ?? null,
+                    'gambar' => $data['gambar'] ?? null,
+                ]);
             } catch (\Exception $e) {
                 // Fallback
             }
@@ -255,6 +274,29 @@ class AlatRepository {
                 $_SESSION['mock_store']['alat'][$id],
                 $data
             );
+            return true;
+        }
+        return false;
+    }
+
+    public function updateGambar(int $id, ?string $gambar): bool {
+        if ($this->db) {
+            try {
+                $stmt = $this->db->prepare("UPDATE alat SET gambar = :gambar WHERE id = :id");
+                return $stmt->execute([
+                    'id' => $id,
+                    'gambar' => $gambar,
+                ]);
+            } catch (\Exception $e) {
+                // Fallback
+            }
+        }
+
+        if (isset($_SESSION['mock_store']['alat'][$id])) {
+            $_SESSION['mock_store']['alat'][$id]['gambar'] = $gambar;
+            $overrides = $this->readImageOverrides();
+            $overrides[(string)$id] = $gambar;
+            $this->writeImageOverrides($overrides);
             return true;
         }
         return false;
@@ -290,5 +332,25 @@ class AlatRepository {
         }
         return $count;
     }
-}
 
+    private function readImageOverrides(): array {
+        if (!is_file($this->imageFallbackFile)) {
+            return [];
+        }
+        $raw = @file_get_contents($this->imageFallbackFile);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    private function writeImageOverrides(array $overrides): void {
+        $dir = dirname($this->imageFallbackFile);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        file_put_contents(
+            $this->imageFallbackFile,
+            json_encode($overrides, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
+            LOCK_EX
+        );
+    }
+}
