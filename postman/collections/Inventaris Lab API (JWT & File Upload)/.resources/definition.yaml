@@ -1,0 +1,5 @@
+$kind: collection
+description: Koleksi Postman untuk menguji Autentikasi JWT, File Storage, dan File Upload pada project pemweb-mvc-inventarislab.
+variables:
+  base_url: http://localhost:8000
+  access_token: ""

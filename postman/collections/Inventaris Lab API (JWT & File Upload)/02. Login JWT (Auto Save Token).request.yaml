@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}/api/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@lab.ac.id",
+      "password": "admin123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json && json.data && json.data.access_token) {
+          pm.collectionVariables.set("access_token", json.data.access_token);
+          console.log("Token JWT tersimpan otomatis.");
+      }
+    language: text/javascript
+order: 2000

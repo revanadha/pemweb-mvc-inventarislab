@@ -124,6 +124,35 @@ class PeminjamanRepository {
     }
 
     public function create(array $data): int {
+        if ($this->db) {
+            try {
+                // Generate kode_transaksi unik
+                $count = $this->db->query("SELECT COUNT(*) FROM peminjaman")->fetchColumn();
+                $kode  = 'TRX-' . date('Ym') . '-' . sprintf('%03d', (int)$count + 1);
+
+                $stmt = $this->db->prepare("
+                    INSERT INTO peminjaman
+                        (kode_transaksi, id_mahasiswa, id_alat, tanggal_pinjam, tanggal_kembali, jumlah, status, catatan)
+                    VALUES
+                        (:kode_transaksi, :id_mahasiswa, :id_alat, :tanggal_pinjam, :tanggal_kembali, :jumlah, :status, :catatan)
+                ");
+                $stmt->execute([
+                    'kode_transaksi'  => $kode,
+                    'id_mahasiswa'    => (int)$data['id_mahasiswa'],
+                    'id_alat'         => (int)$data['id_alat'],
+                    'tanggal_pinjam'  => $data['tanggal_pinjam'],
+                    'tanggal_kembali' => $data['tanggal_kembali'] ?? null,
+                    'jumlah'          => (int)($data['jumlah'] ?? 1),
+                    'status'          => $data['status'] ?? 'Dipinjam',
+                    'catatan'         => $data['catatan'] ?? null,
+                ]);
+                return (int)$this->db->lastInsertId();
+            } catch (\Exception $e) {
+                // Fallback ke session jika DB error
+            }
+        }
+
+        // Fallback: simpan ke SESSION jika tidak ada koneksi DB
         $items = $_SESSION['mock_store']['peminjaman'];
         $nextId = empty($items) ? 1 : (max(array_keys($items)) + 1);
         $data['id'] = $nextId;

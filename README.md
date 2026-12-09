@@ -191,6 +191,30 @@ Layanan penyimpanan file dikelola oleh [`App\Core\FileStorage`](src/Core/FileSto
 
 ---
 
+## Tampilan Aplikasi & Pengujian API (Screenshot)
+
+> Letakkan file screenshot pada folder `docs/screenshots/` sesuai nama file di bawah ini agar langsung tampil di GitHub.
+
+### 1. Web UI (MVC)
+* **Dashboard Utama**  
+  ![Dashboard](docs/screenshots/01-dashboard.png)
+* **Daftar Inventaris Alat**  
+  ![Daftar Alat](docs/screenshots/02-alat.png)
+* **Transaksi Peminjaman Alat**  
+  ![Peminjaman](docs/screenshots/03-peminjaman.png)
+
+### 2. Pengujian API (JWT, File Upload & File Storage)
+* **Login & Mendapatkan Token JWT (`POST /api/auth/login`)**  
+  ![Login JWT](docs/screenshots/04-api-login-jwt.png)
+* **Akses Endpoint Terproteksi (`GET /api/auth/me`)**  
+  ![Auth Me](docs/screenshots/05-api-auth-me.png)
+* **Upload Gambar Alat (`POST /api/alat/1/upload`) & File Storage (`public/storage/alat/`)**  
+  ![Upload Gambar](docs/screenshots/06-api-upload-gambar.png)
+* **Logout & Token Blacklist (`POST /api/auth/logout` -> `401 Unauthorized`)**  
+  ![Logout Blacklist](docs/screenshots/07-api-logout-blacklist.png)
+
+---
+
 ## Panduan Instalasi & Menjalankan Aplikasi
 
 ### 1. Kloning Repositori

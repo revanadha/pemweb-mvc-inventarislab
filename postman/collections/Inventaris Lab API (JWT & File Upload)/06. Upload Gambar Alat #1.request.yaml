@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/alat/1/upload"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: gambar
+      src:
+        - ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{access_token}}"
+order: 6000

@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: ddaeaf0c-1709-4e9b-83ac-0b3f22e6f427
+
+cloudResources:
+  collections:
+    ../postman/collections/Inventaris Lab API (JWT & File Upload): 71aea2d7-54d6-463a-b94b-8eae5085c7f9
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

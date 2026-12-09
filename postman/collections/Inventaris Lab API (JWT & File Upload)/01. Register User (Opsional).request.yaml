@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Budi Santoso",
+      "email": "budi@lab.ac.id",
+      "password": "password123",
+      "role": "mahasiswa"
+    }
+order: 1000
